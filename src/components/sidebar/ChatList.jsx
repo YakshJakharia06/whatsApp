@@ -11,9 +11,13 @@ export default function ChatList() {
     return matchesSearch && matchesFilter
   }), [chats, search, filter])
 
-  return <div className="min-h-0 flex-1 overflow-y-auto">
-    {visibleChats.length ? visibleChats.map(chat =>
-      <ChatItem key={chat.id} chat={chat} active={activeChatId === chat.id} onClick={() => setActiveChat(chat.id)} />
-    ) : <p className="px-5 py-8 text-center text-sm text-[#667781]">No chats found</p>}
-  </div>
+  return (
+    <>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {visibleChats.length ? visibleChats.map(chat =>
+          <ChatItem key={chat.id} chat={chat} active={activeChatId === chat.id} onClick={() => setActiveChat(chat.id)} />
+        ) : <p className="px-5 py-8 text-center text-sm text-[#667781]">No chats found</p>}
+      </div>
+    </>
+  )
 }

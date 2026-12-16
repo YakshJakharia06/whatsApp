@@ -16,6 +16,13 @@ export const chatsApi = {
   list: () => api.get('/chats').then((r) => r.data),
   createDirect: (participantId) => api.post('/chats', { participantId }).then((r) => r.data),
   createGroup: (payload) => api.post('/chats/group', payload).then((r) => r.data),
+  updateGroup: (chatId, payload) => api.patch(`/chats/${chatId}/group`, payload).then((r) => r.data),
+  addGroupMembers: (chatId, participantIds) =>
+    api.post(`/chats/${chatId}/members`, { participantIds }).then((r) => r.data),
+  removeGroupMember: (chatId, userId) =>
+    api.delete(`/chats/${chatId}/members/${userId}`).then((r) => r.data),
+  setGroupAdmin: (chatId, userId, isAdmin) =>
+    api.patch(`/chats/${chatId}/admins/${userId}`, { isAdmin }).then((r) => r.data),
   togglePin: (chatId) => api.patch(`/chats/${chatId}/pin`).then((r) => r.data),
   markRead: (chatId) => api.patch(`/chats/${chatId}/read`).then((r) => r.data),
   clearMessages: (chatId) => api.delete(`/chats/${chatId}/messages`).then((r) => r.data)

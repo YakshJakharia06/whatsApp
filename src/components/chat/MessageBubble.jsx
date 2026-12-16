@@ -34,12 +34,12 @@ export default function MessageBubble({ message }) {
   return (
     <div className={`group relative flex ${mine ? 'justify-end' : 'justify-start'} ${groupedReactions.length ? 'mb-3' : ''}`}>
       <div
-        className={`relative max-w-[82%] px-3 pb-2 pt-2 shadow-sm md:max-w-[70%] ${
+        className={`relative max-w-[88%] px-3 pb-2 pt-2 shadow-sm sm:max-w-[78%] md:max-w-[70%] ${
           mine ? 'message-out bg-[#d9fdd3]' : 'message-in bg-white'
         }`}
       >
         {message.author && (
-          <p className="mb-1 text-xs font-semibold text-[#e16b45]">{message.author}</p>
+          <p className="mb-1 pr-10 text-xs font-semibold text-[#e16b45]">{message.author}</p>
         )}
 
         {message.replyTo && !message.deletedForEveryone && (
@@ -65,7 +65,7 @@ export default function MessageBubble({ message }) {
 
             {message.type === 'audio' && message.mediaUrl && (
               <div className="mb-1">
-                <audio controls src={message.mediaUrl} className="h-9 w-56 max-w-full sm:w-64" />
+                <audio controls src={message.mediaUrl} className="h-9 w-48 max-w-full sm:w-64" />
               </div>
             )}
 
@@ -87,7 +87,7 @@ export default function MessageBubble({ message }) {
             )}
 
             {message.text && (
-              <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.45] text-[#111b21]">
+              <p className="whitespace-pre-wrap break-words pr-8 text-[14px] leading-[1.45] text-[#111b21]">
                 {message.text}
               </p>
             )}
@@ -116,11 +116,7 @@ export default function MessageBubble({ message }) {
         )}
 
         {!message.deletedForEveryone && (
-          <div
-            className={`absolute top-1 hidden items-center gap-0.5 rounded-full bg-white/95 px-1 py-0.5 shadow-sm group-hover:flex ${
-              mine ? '-left-14' : '-right-14'
-            }`}
-          >
+          <div className="absolute right-1 top-1 flex items-center gap-0.5 rounded-full bg-black/5 px-0.5 py-0.5 sm:bg-white/90 sm:opacity-0 sm:shadow-sm sm:transition sm:group-hover:opacity-100">
             <button
               type="button"
               title="React"
@@ -130,7 +126,7 @@ export default function MessageBubble({ message }) {
               }}
               className="rounded-full p-1 text-[#667781] hover:bg-black/5"
             >
-              <Smile size={14} />
+              <Smile size={13} />
             </button>
             <button
               type="button"
@@ -141,7 +137,7 @@ export default function MessageBubble({ message }) {
               }}
               className="rounded-full p-1 text-[#667781] hover:bg-black/5"
             >
-              <MoreVertical size={14} />
+              <MoreVertical size={13} />
             </button>
           </div>
         )}
@@ -150,7 +146,7 @@ export default function MessageBubble({ message }) {
           <>
             <div className="fixed inset-0 z-20" onClick={() => setReactOpen(false)} />
             <div
-              className={`absolute -top-11 z-30 flex items-center gap-1 rounded-full bg-white px-2 py-1 shadow-lg ring-1 ring-black/10 ${
+              className={`absolute -top-11 z-30 flex max-w-[calc(100vw-2rem)] items-center gap-1 rounded-full bg-white px-2 py-1 shadow-lg ring-1 ring-black/10 ${
                 mine ? 'right-0' : 'left-0'
               }`}
             >
@@ -175,7 +171,7 @@ export default function MessageBubble({ message }) {
           <>
             <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} />
             <div
-              className={`absolute top-7 z-30 w-44 rounded-md bg-white py-1.5 text-xs text-[#3b4a54] shadow-lg ring-1 ring-black/10 ${
+              className={`absolute top-7 z-30 w-44 max-w-[calc(100vw-2rem)] rounded-md bg-white py-1.5 text-xs text-[#3b4a54] shadow-lg ring-1 ring-black/10 ${
                 mine ? 'right-0' : 'left-0'
               }`}
             >

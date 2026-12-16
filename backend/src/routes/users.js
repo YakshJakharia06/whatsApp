@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import User from '../models/User.js'
 import { requireAuth } from '../middleware/auth.js'
+import { normalizePhone } from '../utils/phone.js'
 
 const router = Router()
 
@@ -29,7 +30,13 @@ router.patch('/me', requireAuth, async (req, res) => {
     if (typeof name === 'string' && name.trim()) req.user.name = name.trim()
     if (typeof about === 'string') req.user.about = about.trim() || 'Available'
     if (typeof avatar === 'string') req.user.avatar = avatar
-    if (typeof phone === 'string') req.user.phone = phone.trim()
+    if (typeof phone === 'string') {
+      const phoneResult = normalizePhone(phone)
+      if (!phoneResult.ok) {
+        return res.status(400).json({ message: phoneResult.message })
+      }
+      req.user.phone = phoneResult.value
+    }
 
     await req.user.save()
     return res.json({ user: req.user.toSafeJSON() })

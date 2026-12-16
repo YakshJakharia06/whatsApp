@@ -154,7 +154,7 @@ export default function MessageInput({ chatId, onSend }) {
   }
 
   return (
-    <div className="relative shrink-0 bg-[#f0f2f5]">
+    <div className="relative shrink-0 bg-[#f0f2f5] pb-[env(safe-area-inset-bottom)]">
       {replyingTo && (
         <div className="flex items-center justify-between border-t border-[#e9edef] bg-[#f7f8fa] px-4 py-2 text-xs">
           <div className="min-w-0 border-l-4 border-[#00a884] pl-2.5">
@@ -188,7 +188,7 @@ export default function MessageInput({ chatId, onSend }) {
       )}
 
       {showEmoji && (
-        <div className="absolute bottom-[68px] left-3 z-30 grid w-64 grid-cols-8 gap-1 rounded-xl bg-white p-2.5 shadow-xl ring-1 ring-black/10">
+        <div className="absolute bottom-[68px] left-2 z-30 grid w-64 max-w-[calc(100vw-16px)] grid-cols-8 gap-1 rounded-xl bg-white p-2.5 shadow-xl ring-1 ring-black/10 sm:left-3">
           {EMOJIS.map((emoji) => (
             <button
               key={emoji}
@@ -206,7 +206,7 @@ export default function MessageInput({ chatId, onSend }) {
       )}
 
       {showAttachMenu && (
-        <div className="absolute bottom-[68px] left-12 z-30 w-44 rounded-xl bg-white py-2 text-sm text-[#3b4a54] shadow-xl ring-1 ring-black/10">
+        <div className="absolute bottom-[68px] left-10 z-30 w-44 max-w-[calc(100vw-24px)] rounded-xl bg-white py-2 text-sm text-[#3b4a54] shadow-xl ring-1 ring-black/10 sm:left-12">
           <button
             type="button"
             onClick={() => imageInputRef.current?.click()}
@@ -299,7 +299,7 @@ export default function MessageInput({ chatId, onSend }) {
             value={text}
             onChange={handleChange}
             placeholder="Type a message"
-            className="h-10 min-w-0 flex-1 rounded-lg bg-white px-4 text-sm text-[#111b21] outline-none placeholder:text-[#667781]"
+            className="h-10 min-w-0 flex-1 rounded-lg bg-white px-3 text-base text-[#111b21] outline-none placeholder:text-[#667781] sm:px-4 sm:text-sm"
           />
 
           {text.trim() || pendingFile ? (

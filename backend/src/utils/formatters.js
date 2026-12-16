@@ -96,16 +96,21 @@ export function formatMessageForUser(messageDoc, currentUserId, participantIds =
 }
 
 export function formatChatForUser(chatDoc, currentUserId) {
-  const participants = (chatDoc.participants || []).map((p) => ({
-    id: p._id.toString(),
-    name: p.name,
-    email: p.email,
-    about: p.about,
-    avatar: p.avatar,
-    phone: p.phone,
-    online: Boolean(p.online),
-    lastSeen: p.lastSeen
-  }))
+  const adminIdSet = new Set((chatDoc.admins || []).map((id) => (id._id || id).toString()))
+  const participants = (chatDoc.participants || []).map((p) => {
+    const id = p._id.toString()
+    return {
+      id,
+      name: p.name,
+      email: p.email,
+      about: p.about,
+      avatar: p.avatar,
+      phone: p.phone,
+      online: Boolean(p.online),
+      lastSeen: p.lastSeen,
+      isAdmin: adminIdSet.has(id)
+    }
+  })
 
   const participantIds = participants.map((p) => p.id)
   const peer = !chatDoc.isGroup
@@ -147,6 +152,8 @@ export function formatChatForUser(chatDoc, currentUserId) {
       ? participants.map((p) => (p.id === currentUserId ? 'You' : p.name.split(' ')[0])).join(', ')
       : undefined,
     participants,
+    adminIds: Array.from(adminIdSet),
+    isAdmin: Boolean(chatDoc.isGroup && adminIdSet.has(currentUserId)),
     unread,
     pinned,
     lastMessage: lastMessageText,

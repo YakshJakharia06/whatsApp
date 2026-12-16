@@ -189,4 +189,156 @@ router.delete('/:chatId/messages', requireAuth, async (req, res) => {
   }
 })
 
+function isGroupAdmin(chat, userId) {
+  return (chat.admins || []).some((id) => id.toString() === userId)
+}
+
+function emitChatUpdated(io, chat) {
+  if (!io) return
+  for (const p of chat.participants) {
+    const pid = (p._id || p).toString()
+    io.to(`user:${pid}`).emit('chat:updated', { chat: formatChatForUser(chat, pid) })
+  }
+}
+
+router.patch('/:chatId/group', requireAuth, async (req, res) => {
+  try {
+    const currentUserId = req.user._id.toString()
+    const chat = await Chat.findOne({ _id: req.params.chatId, isGroup: true, participants: req.user._id })
+    if (!chat) return res.status(404).json({ message: 'Group not found' })
+    if (!isGroupAdmin(chat, currentUserId)) {
+      return res.status(403).json({ message: 'Only group admins can edit group info' })
+    }
+
+    const { name, avatar } = req.body
+    if (typeof name === 'string' && name.trim()) chat.name = name.trim()
+    if (typeof avatar === 'string') chat.avatar = avatar
+    await chat.save()
+    await chat.populate(chatPopulate)
+
+    emitChatUpdated(req.app.get('io'), chat)
+    return res.json({ chat: formatChatForUser(chat, currentUserId) })
+  } catch (err) {
+    console.error('Update group error:', err)
+    return res.status(500).json({ message: 'Failed to update group' })
+  }
+})
+
+router.post('/:chatId/members', requireAuth, async (req, res) => {
+  try {
+    const currentUserId = req.user._id.toString()
+    const { participantIds = [] } = req.body
+    const chat = await Chat.findOne({ _id: req.params.chatId, isGroup: true, participants: req.user._id })
+    if (!chat) return res.status(404).json({ message: 'Group not found' })
+    if (!isGroupAdmin(chat, currentUserId)) {
+      return res.status(403).json({ message: 'Only group admins can add members' })
+    }
+
+    const existingSet = new Set(chat.participants.map((id) => id.toString()))
+    const addedIds = participantIds.filter((id) => id && !existingSet.has(id.toString()))
+    if (addedIds.length === 0) {
+      await chat.populate(chatPopulate)
+      return res.json({ chat: formatChatForUser(chat, currentUserId) })
+    }
+
+    chat.participants.push(...addedIds)
+    await chat.save()
+    await chat.populate(chatPopulate)
+
+    const io = req.app.get('io')
+    if (io) {
+      for (const p of chat.participants) {
+        const pid = p._id.toString()
+        const event = addedIds.includes(pid) ? 'chat:created' : 'chat:updated'
+        io.to(`user:${pid}`).emit(event, { chat: formatChatForUser(chat, pid) })
+      }
+    }
+
+    return res.json({ chat: formatChatForUser(chat, currentUserId) })
+  } catch (err) {
+    console.error('Add members error:', err)
+    return res.status(500).json({ message: 'Failed to add members' })
+  }
+})
+
+router.delete('/:chatId/members/:userId', requireAuth, async (req, res) => {
+  try {
+    const currentUserId = req.user._id.toString()
+    const targetUserId = req.params.userId
+    const chat = await Chat.findOne({ _id: req.params.chatId, isGroup: true, participants: req.user._id })
+    if (!chat) return res.status(404).json({ message: 'Group not found' })
+
+    const isSelfLeave = targetUserId === currentUserId
+    if (!isSelfLeave && !isGroupAdmin(chat, currentUserId)) {
+      return res.status(403).json({ message: 'Only group admins can remove members' })
+    }
+
+    chat.participants = chat.participants.filter((id) => id.toString() !== targetUserId)
+    chat.admins = (chat.admins || []).filter((id) => id.toString() !== targetUserId)
+
+    const io = req.app.get('io')
+    io?.to(`user:${targetUserId}`).emit('chat:removed', { chatId: chat._id.toString() })
+
+    if (chat.participants.length === 0) {
+      await Message.deleteMany({ chat: chat._id })
+      await Chat.deleteOne({ _id: chat._id })
+      return res.json({ removed: true, deletedGroup: true })
+    }
+
+    if (chat.admins.length === 0) {
+      chat.admins = [chat.participants[0]]
+    }
+
+    await chat.save()
+    await chat.populate(chatPopulate)
+    emitChatUpdated(io, chat)
+
+    return res.json({
+      removed: true,
+      chat: isSelfLeave ? null : formatChatForUser(chat, currentUserId)
+    })
+  } catch (err) {
+    console.error('Remove member error:', err)
+    return res.status(500).json({ message: 'Failed to update group membership' })
+  }
+})
+
+router.patch('/:chatId/admins/:userId', requireAuth, async (req, res) => {
+  try {
+    const currentUserId = req.user._id.toString()
+    const targetUserId = req.params.userId
+    const { isAdmin } = req.body
+
+    const chat = await Chat.findOne({ _id: req.params.chatId, isGroup: true, participants: req.user._id })
+    if (!chat) return res.status(404).json({ message: 'Group not found' })
+    if (!isGroupAdmin(chat, currentUserId)) {
+      return res.status(403).json({ message: 'Only group admins can change admin roles' })
+    }
+
+    const isMember = chat.participants.some((id) => id.toString() === targetUserId)
+    if (!isMember) return res.status(404).json({ message: 'User is not a group member' })
+
+    if (isAdmin) {
+      if (!isGroupAdmin(chat, targetUserId)) {
+        chat.admins.push(targetUserId)
+      }
+    } else {
+      const remainingAdmins = (chat.admins || []).filter((id) => id.toString() !== targetUserId)
+      if (remainingAdmins.length === 0) {
+        return res.status(400).json({ message: 'Group must have at least one admin' })
+      }
+      chat.admins = remainingAdmins
+    }
+
+    await chat.save()
+    await chat.populate(chatPopulate)
+    emitChatUpdated(req.app.get('io'), chat)
+
+    return res.json({ chat: formatChatForUser(chat, currentUserId) })
+  } catch (err) {
+    console.error('Update admin role error:', err)
+    return res.status(500).json({ message: 'Failed to update admin role' })
+  }
+})
+
 export default router

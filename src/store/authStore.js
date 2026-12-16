@@ -43,10 +43,10 @@ export const useAuthStore = create((set) => ({
     }
   },
 
-  signup: async (name, email, password) => {
+  signup: async (name, email, password, phone = '') => {
     set({ authLoading: true, authError: '' })
     try {
-      const { user, token } = await authApi.signup({ name, email, password })
+      const { user, token } = await authApi.signup({ name, email, password, phone })
       if (token) setStoredToken(token)
       connectSocket()
       set({ user, isAuthenticated: true, authLoading: false })

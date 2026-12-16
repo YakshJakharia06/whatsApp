@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import User from '../models/User.js'
+import { normalizePhone } from '../utils/phone.js'
 import { cookieOptions, requireAuth, setAuthCookie, signToken } from '../middleware/auth.js'
 
 const router = Router()
@@ -15,6 +16,11 @@ router.post('/signup', async (req, res) => {
       return res.status(400).json({ message: 'Password must contain at least 6 characters' })
     }
 
+    const phoneResult = normalizePhone(phone)
+    if (!phoneResult.ok) {
+      return res.status(400).json({ message: phoneResult.message })
+    }
+
     const normalizedEmail = email.trim().toLowerCase()
     const exists = await User.findOne({ email: normalizedEmail })
     if (exists) {
@@ -26,7 +32,7 @@ router.post('/signup', async (req, res) => {
       name: name.trim(),
       email: normalizedEmail,
       passwordHash,
-      phone: phone?.trim() || ''
+      phone: phoneResult.value
     })
 
     const token = signToken(user._id.toString())

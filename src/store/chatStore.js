@@ -199,6 +199,45 @@ export const useChatStore = create((set, get) => ({
     }))
   },
 
+  updateGroup: async (chatId, payload) => {
+    const { chat } = await chatsApi.updateGroup(chatId, payload)
+    set((state) => ({
+      chats: sortChats(state.chats.map((c) => (c.id === chat.id ? chat : c)))
+    }))
+    return chat
+  },
+
+  addGroupMembers: async (chatId, participantIds) => {
+    const { chat } = await chatsApi.addGroupMembers(chatId, participantIds)
+    set((state) => ({
+      chats: sortChats(state.chats.map((c) => (c.id === chat.id ? chat : c)))
+    }))
+    return chat
+  },
+
+  removeGroupMember: async (chatId, userId, isSelf = false) => {
+    const res = await chatsApi.removeGroupMember(chatId, userId)
+    set((state) => {
+      if (isSelf || !res.chat) {
+        return {
+          chats: state.chats.filter((c) => c.id !== chatId),
+          activeChatId: state.activeChatId === chatId ? null : state.activeChatId
+        }
+      }
+      return {
+        chats: sortChats(state.chats.map((c) => (c.id === res.chat.id ? res.chat : c)))
+      }
+    })
+  },
+
+  setGroupAdmin: async (chatId, userId, isAdmin) => {
+    const { chat } = await chatsApi.setGroupAdmin(chatId, userId, isAdmin)
+    set((state) => ({
+      chats: sortChats(state.chats.map((c) => (c.id === chat.id ? chat : c)))
+    }))
+    return chat
+  },
+
   bindSocketEvents: () => {
     const socket = getSocket()
     if (!socket) return () => {}
@@ -238,6 +277,19 @@ export const useChatStore = create((set, get) => ({
         if (prev.chats.some((c) => c.id === chat.id)) return prev
         return { chats: sortChats([chat, ...prev.chats]) }
       })
+    }
+
+    const onChatUpdated = ({ chat }) => {
+      set((prev) => ({
+        chats: sortChats(prev.chats.map((c) => (c.id === chat.id ? chat : c)))
+      }))
+    }
+
+    const onChatRemoved = ({ chatId }) => {
+      set((prev) => ({
+        chats: prev.chats.filter((c) => c.id !== chatId),
+        activeChatId: prev.activeChatId === chatId ? null : prev.activeChatId
+      }))
     }
 
     const onMessageDeleted = ({ chatId, messageId }) => {
@@ -316,6 +368,8 @@ export const useChatStore = create((set, get) => ({
 
     socket.on('message:new', onMessageNew)
     socket.on('chat:created', onChatCreated)
+    socket.on('chat:updated', onChatUpdated)
+    socket.on('chat:removed', onChatRemoved)
     socket.on('message:deleted', onMessageDeleted)
     socket.on('message:reaction', onMessageReaction)
     socket.on('message:status', onMessageStatus)
@@ -325,6 +379,8 @@ export const useChatStore = create((set, get) => ({
     return () => {
       socket.off('message:new', onMessageNew)
       socket.off('chat:created', onChatCreated)
+      socket.off('chat:updated', onChatUpdated)
+      socket.off('chat:removed', onChatRemoved)
       socket.off('message:deleted', onMessageDeleted)
       socket.off('message:reaction', onMessageReaction)
       socket.off('message:status', onMessageStatus)
