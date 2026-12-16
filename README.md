@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # WhatsApp Clone (Full-Stack)
 
 A full-stack WhatsApp Web clone built with **React, Vite, Tailwind CSS v4, Zustand, Axios, Socket.IO Client** on the frontend and **Node.js, Express, MongoDB (Mongoose), JWT, Multer, Socket.IO** on the backend (`backend/`).
@@ -34,3 +35,6 @@ npm run dev
 
 ## Demo accounts
 On first startup with an empty database, sample users are seeded automatically (password: `password123`), including `alex@demo.com` and `sophia@demo.com`. You can also register new accounts on `/signup`.
+=======
+# whatsApp
+>>>>>>> c4566796c3cdcd963ea3a6b69f39d183d4525ae6
