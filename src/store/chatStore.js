@@ -89,7 +89,7 @@ export const useChatStore = create((set, get) => ({
         : [chat, ...state.chats]
       return { chats: sortChats(next) }
     })
-    await get().setActiveChat(chat.id)
+    get().setActiveChat(chat.id) // opens the chat right away; messages load in the background
     return chat
   },
 

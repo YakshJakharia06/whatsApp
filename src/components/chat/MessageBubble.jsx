@@ -116,7 +116,7 @@ export default function MessageBubble({ message }) {
         )}
 
         {!message.deletedForEveryone && (
-          <div className="absolute right-1 top-1 flex items-center gap-0.5 rounded-full bg-black/5 px-0.5 py-0.5 sm:bg-white/90 sm:opacity-0 sm:shadow-sm sm:transition sm:group-hover:opacity-100">
+          <div className="absolute right-1 top-1 flex items-center gap-0.5 rounded-full bg-black/5 px-0.5 py-0.5 transition focus-within:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:bg-white/90 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:shadow-sm [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100">
             <button
               type="button"
               title="React"

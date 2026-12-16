@@ -8,6 +8,7 @@ import { messagesApi, usersApi } from '../../api/endpoints'
 export default function ProfileContact({ chat, onClose }) {
   const currentUser = useAuthStore((s) => s.user)
   const { updateGroup, addGroupMembers, removeGroupMember, setGroupAdmin, createDirectChat } = useChatStore()
+
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState(chat?.name || '')
   const [saving, setSaving] = useState(false)
@@ -15,6 +16,7 @@ export default function ProfileContact({ chat, onClose }) {
   const [userQuery, setUserQuery] = useState('')
   const [candidateUsers, setCandidateUsers] = useState([])
   const [memberMenuId, setMemberMenuId] = useState(null)
+  const [openingId, setOpeningId] = useState(null)
   const [error, setError] = useState('')
 
   const avatarInputRef = useRef(null)
@@ -111,14 +113,16 @@ export default function ProfileContact({ chat, onClose }) {
   }
 
   const handleMessageMember = async (member) => {
-    if (!member?.id || member.id === currentUser?.id) return
+    if (!member?.id || member.id === currentUser?.id || openingId) return
     setMemberMenuId(null)
     setError('')
+    setOpeningId(member.id)
     try {
       await createDirectChat(member.id) // opens existing 1-to-1 chat or creates it, then makes it active
       onClose()
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to open chat')
+      setError(err?.response?.data?.message || err?.message || 'Failed to open chat')
+      setOpeningId(null)
     }
   }
 
@@ -278,6 +282,10 @@ export default function ProfileContact({ chat, onClose }) {
                 </div>
               )}
 
+              {error && (
+                <p className="mb-3 rounded bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>
+              )}
+
               <div className="space-y-2.5">
                 {(chat.participants || []).map((p) => {
                   const isSelf = p.id === currentUser?.id
@@ -297,6 +305,9 @@ export default function ProfileContact({ chat, onClose }) {
                             <p className="truncate font-medium text-[#111b21]">
                               {isSelf ? 'You' : p.name}
                             </p>
+                            {openingId === p.id && (
+                              <span className="shrink-0 text-[10px] text-[#667781]">Opening…</span>
+                            )}
                             {p.isAdmin && (
                               <span className="shrink-0 rounded bg-[#e7fce3] px-1.5 py-0.5 text-[10px] font-medium text-[#008069]">
                                 Group admin
