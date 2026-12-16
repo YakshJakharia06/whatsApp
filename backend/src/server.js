@@ -3,6 +3,7 @@ import http from 'node:http'
 import express from 'express'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
+import mongoose from 'mongoose'
 import { Server } from 'socket.io'
 
 import { connectDB } from './config/db.js'
@@ -23,14 +24,16 @@ const server = http.createServer(app)
 
 const clientOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((s) => s.trim())
+  .map((s) => s.trim().replace(/\/+$/, ''))
   .filter(Boolean)
 
 const LOCAL_DEV_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 
 function isAllowedOrigin(origin) {
-  if (!origin || clientOrigins.includes(origin)) return true
-  if (process.env.NODE_ENV !== 'production' && LOCAL_DEV_ORIGIN_RE.test(origin)) return true
+  if (!origin) return true
+  const normalized = origin.replace(/\/+$/, '')
+  if (clientOrigins.includes(normalized)) return true
+  if (process.env.NODE_ENV !== 'production' && LOCAL_DEV_ORIGIN_RE.test(normalized)) return true
   return false
 }
 
@@ -39,7 +42,8 @@ const corsOptions = {
     if (isAllowedOrigin(origin)) {
       return callback(null, true)
     }
-    return callback(new Error(`CORS origin not allowed: ${origin}`))
+    console.warn(`Blocked CORS origin: ${origin} (allowed: ${clientOrigins.join(', ')})`)
+    return callback(null, false)
   },
   credentials: true
 }
@@ -49,11 +53,16 @@ app.use(express.json({ limit: '10mb' }))
 app.use(cookieParser())
 app.use('/uploads', express.static(UPLOADS_DIR))
 
+app.get(['/', '/api'], (_req, res) => {
+  res.json({ ok: true, service: 'whatsapp-clone-backend', health: '/api/health' })
+})
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'whatsapp-clone-backend',
-    storage: isCloudinaryConfigured() ? 'cloudinary' : 'local'
+    storage: isCloudinaryConfigured() ? 'cloudinary' : 'local',
+    dbConnected: mongoose.connection.readyState === 1
   })
 })
 
