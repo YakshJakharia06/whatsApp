@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { MessageCircle } from 'lucide-react'
 import Login from './pages/auth/Login'
 import Signup from './pages/auth/Signup'
 import ChatPage from './pages/chat/ChatPage'
 import NotFound from './pages/NotFound'
 import CallModal from './components/chat/CallModal'
+import WhatsAppLogo from './components/common/WhatsAppLogo'
 import { useAuthStore } from './store/authStore'
 import { useChatStore } from './store/chatStore'
 import { useCallStore } from './store/callStore'
@@ -42,7 +42,7 @@ export default function App() {
     return (
       <main className="grid min-h-screen place-items-center bg-[#f0f2f5]">
         <div className="flex flex-col items-center gap-3 text-[#00a884]">
-          <MessageCircle size={46} className="animate-pulse" />
+          <WhatsAppLogo size={48} className="animate-pulse" />
           <p className="text-sm text-[#54656f]">Connecting to WhatsApp Clone...</p>
         </div>
       </main>
